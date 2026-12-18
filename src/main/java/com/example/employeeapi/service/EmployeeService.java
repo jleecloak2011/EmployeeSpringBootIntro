@@ -1,5 +1,8 @@
+
 package com.example.employeeapi.service;
 
+import com.example.employeeapi.dto.EmployeeRequest;
+import com.example.employeeapi.dto.EmployeeResponse;
 import com.example.employeeapi.model.Employee;
 import com.example.employeeapi.repository.EmployeeRepository;
 
@@ -17,42 +20,64 @@ public class EmployeeService {
         this.employeeRepository = employeeRepository;
     }
 
-    public List<Employee> getEmployees() {
-        return employeeRepository.findAll();
+    public List<EmployeeResponse> getEmployees() {
+        return employeeRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public Optional<Employee> getEmployeeById(Integer id) {
-        return employeeRepository.findById(id);
+    public Optional<EmployeeResponse> getEmployeeById(Integer id) {
+        return employeeRepository.findById(id)
+                .map(this::toResponse);
     }
 
-    public Employee createEmployee(Employee employee) {
-    return employeeRepository.save(employee);
-}
+    public EmployeeResponse createEmployee(EmployeeRequest request) {
 
-public Optional<Employee> updateEmployee(
-        Integer id, Employee updatedEmployee) {
+        Employee employee = new Employee(
+                request.name(),
+                request.department()
+        );
 
-    return employeeRepository.findById(id)
-            .map(employee -> {
+        Employee savedEmployee = employeeRepository.save(employee);
 
-                employee.setName(updatedEmployee.getName());
-                employee.setDepartment(updatedEmployee.getDepartment());
-
-                return employeeRepository.save(employee);
-            });
-}
-
-
-public boolean deleteEmployee(Integer id) {
-
-    if (!employeeRepository.existsById(id)) {
-        return false;
+        return toResponse(savedEmployee);
     }
 
-    employeeRepository.deleteById(id);
+    public Optional<EmployeeResponse> updateEmployee(
+            Integer id,
+            EmployeeRequest request) {
 
-    return true;
-}
+        return employeeRepository.findById(id)
+                .map(employee -> {
 
+                    employee.setName(request.name());
+                    employee.setDepartment(request.department());
 
+                    Employee savedEmployee =
+                            employeeRepository.save(employee);
+
+                    return toResponse(savedEmployee);
+                });
+    }
+
+    public boolean deleteEmployee(Integer id) {
+
+        if (!employeeRepository.existsById(id)) {
+            return false;
+        }
+
+        employeeRepository.deleteById(id);
+
+        return true;
+    }
+
+    private EmployeeResponse toResponse(Employee employee) {
+
+        return new EmployeeResponse(
+                employee.getId(),
+                employee.getName(),
+                employee.getDepartment()
+        );
+    }
 }
